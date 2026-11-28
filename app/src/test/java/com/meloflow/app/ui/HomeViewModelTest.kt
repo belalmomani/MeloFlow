@@ -27,6 +27,7 @@ private class FakeMediaSource(var result: Result<List<MediaItem>>, override val 
     override suspend fun getFeatured() = result
     override suspend fun search(query: String) = Result.success(emptyList<MediaItem>())
     override suspend fun getById(id: String) = Result.success<MediaItem?>(null)
+    override suspend fun getByIds(ids: List<String>) = Result.success(emptyList<MediaItem>())
     override suspend fun searchArtists(query: String) = Result.success(emptyList<Artist>())
 }
 
@@ -62,18 +63,6 @@ class HomeViewModelTest {
         source.result = Result.success(listOf(item("1")))
         vm.load()
         assertTrue(vm.state.value is HomeUiState.Success)
-    }
-
-    @Test
-    fun menuActions_recordInteractions() {
-        val recs = FakeRecommendations()
-        val vm = HomeViewModel(FakeMediaSource(Result.success(listOf(item("1")))), recs)
-        vm.onMoreLikeThis(item("1"))
-        vm.onNotInterested(item("1"))
-        assertEquals(
-            listOf("1" to InteractionType.MORE_LIKE_THIS, "1" to InteractionType.NOT_INTERESTED),
-            recs.recorded
-        )
     }
 
     @Test

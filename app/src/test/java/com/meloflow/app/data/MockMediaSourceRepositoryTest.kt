@@ -39,6 +39,29 @@ class MockMediaSourceRepositoryTest {
     }
 
     @Test
+    fun search_matchesGenreLabels_inBothLanguages() = runTest {
+        assertTrue(repo.search("Tarab").getOrThrow().any { it.id == "demo-ar-1" })
+        assertTrue(repo.search("العود").getOrThrow().any { it.id == "demo-ar-2" })
+    }
+
+    @Test
+    fun getByIds_returnsOnlyKnownIds() = runTest {
+        val items = repo.getByIds(listOf("demo-bbb", "missing", "demo-ed")).getOrThrow()
+        assertEquals(setOf("demo-bbb", "demo-ed"), items.map { it.id }.toSet())
+    }
+
+    @Test
+    fun downloadOptions_onlyForAuthorizedPlayableItems() = runTest {
+        val clip = repo.getById("demo-bbb").getOrThrow()!!
+        val options = repo.getDownloadOptions(clip).getOrThrow()
+        assertEquals(1, options.size)
+        assertEquals("original", options.single().id)
+        assertTrue(options.single().uri.startsWith("https://"))
+        val noSource = repo.getById("demo-ar-1").getOrThrow()!!
+        assertTrue(repo.getDownloadOptions(noSource).getOrThrow().isEmpty())
+    }
+
+    @Test
     fun getById_returnsItemOrNull() = runTest {
         assertNotNull(repo.getById("demo-bbb").getOrThrow())
         assertNull(repo.getById("missing").getOrThrow())

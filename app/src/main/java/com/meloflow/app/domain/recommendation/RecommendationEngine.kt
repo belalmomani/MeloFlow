@@ -7,7 +7,7 @@ import com.meloflow.app.domain.model.UserPreferences
 data class RecommendationInput(
     val preferences: UserPreferences,
     val interactions: List<Interaction>,
-    /** Recent search queries. TODO(Phase 8): fed from the search history once it exists. */
+    /** Recent search queries, newest first. */
     val searchQueries: List<String>,
     val nowMs: Long
 )

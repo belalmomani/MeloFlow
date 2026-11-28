@@ -64,6 +64,7 @@ import com.meloflow.app.R
 import com.meloflow.app.player.PlaybackStatus
 import com.meloflow.app.player.PlaybackUiState
 import com.meloflow.app.ui.components.formatDuration
+import com.meloflow.app.ui.downloads.DownloadControl
 
 @Composable
 fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
@@ -143,6 +144,8 @@ fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.padding(8.dp))
                 PlayerControls(state, viewModel, fullscreen = false, onToggleFullscreen = { fullscreen = true })
+                Spacer(Modifier.padding(8.dp))
+                DownloadControl(item)
                 item.licenseInformation?.let { license ->
                     Spacer(Modifier.padding(8.dp))
                     Text(

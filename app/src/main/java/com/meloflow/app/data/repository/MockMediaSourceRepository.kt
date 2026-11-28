@@ -1,9 +1,11 @@
 package com.meloflow.app.data.repository
 
 import com.meloflow.app.domain.model.Artist
+import com.meloflow.app.domain.model.DownloadOption
 import com.meloflow.app.domain.model.LicenseInfo
 import com.meloflow.app.domain.model.MediaItem
 import com.meloflow.app.domain.model.MediaLanguage
+import com.meloflow.app.domain.model.MusicCatalog
 import com.meloflow.app.domain.model.PlaybackSource
 import com.meloflow.app.domain.repository.MediaSourceRepository
 import javax.inject.Inject
@@ -51,12 +53,31 @@ class MockMediaSourceRepository @Inject constructor() : MediaSourceRepository {
     override suspend fun search(query: String): Result<List<MediaItem>> {
         val q = query.trim()
         if (q.isEmpty()) return Result.success(emptyList())
+        val genreIds = MusicCatalog.genres
+            .filter { it.labelAr.contains(q, ignoreCase = true) || it.labelEn.contains(q, ignoreCase = true) }
+            .map { it.id }
+            .toSet()
         return Result.success(
-            items.filter { it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true) }
+            items.filter {
+                it.title.contains(q, ignoreCase = true) ||
+                    it.artist.contains(q, ignoreCase = true) ||
+                    it.genreIds.any { g -> g in genreIds }
+            }
         )
     }
 
     override suspend fun getById(id: String): Result<MediaItem?> = Result.success(items.firstOrNull { it.id == id })
+
+    override suspend fun getDownloadOptions(item: MediaItem): Result<List<DownloadOption>> {
+        val known = items.firstOrNull { it.id == item.id } ?: return Result.success(emptyList())
+        val uri = (known.playbackSource as? PlaybackSource.Url)?.uri
+        if (!known.isDownloadAllowed || uri == null) return Result.success(emptyList())
+        // Single original file; the sample bucket has no per-resolution variants, so none are invented.
+        return Result.success(listOf(DownloadOption(id = "original", heightPx = null, uri = uri, sizeBytes = null)))
+    }
+
+    override suspend fun getByIds(ids: List<String>): Result<List<MediaItem>> =
+        Result.success(items.filter { it.id in ids })
 
     override suspend fun searchArtists(query: String): Result<List<Artist>> {
         val q = query.trim()

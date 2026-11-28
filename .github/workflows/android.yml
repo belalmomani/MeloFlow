@@ -1,0 +1,138 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_instrumented:
+        description: "Also run instrumented tests on an emulator (slow)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write   # needed only to publish the debug APK as a GitHub Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      # Uses Gradle directly: no gradlew/wrapper needed in the repo.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        id: build
+        shell: bash
+        run: gradle --no-daemon assembleDebug 2>&1 | tee build.log
+
+      - name: Show build errors in the run summary
+        if: failure() && steps.build.outcome == 'failure'
+        shell: bash
+        run: |
+          {
+            echo '## Build errors (copy this block and send it)'
+            echo '```'
+            grep -E "^e: |error:|What went wrong|Execution failed|Unresolved|Caused by|FAILED" build.log | head -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK (artifact)
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeloFlow-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish APK to Releases (main branch only)
+        if: steps.build.outcome == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-debug --yes --cleanup-tag || true
+          gh release create latest-debug app/build/outputs/apk/debug/app-debug.apk \
+            --prerelease --title "MeloFlow debug build" \
+            --notes "Debug APK built from commit ${GITHUB_SHA::7}. For testing only."
+
+      # Tests and lint never block the APK: their failures are reported in the summary instead.
+      - name: Unit tests
+        id: tests
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: gradle --no-daemon testDebugUnitTest 2>&1 | tee test.log
+
+      - name: Lint
+        id: lint
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: gradle --no-daemon lintDebug 2>&1 | tee lint.log
+
+      - name: Show test/lint problems in the run summary
+        if: always() && (steps.tests.outcome == 'failure' || steps.lint.outcome == 'failure')
+        shell: bash
+        run: |
+          {
+            echo '## Test / lint problems (copy and send)'
+            echo '```'
+            grep -hE "FAILED|AssertionError|^e: |What went wrong|Error:|error:" test.log lint.log 2>/dev/null | head -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            build.log
+            test.log
+            lint.log
+            app/build/reports
+            app/build/test-results
+          if-no-files-found: ignore
+
+  instrumented:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_instrumented
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: gradle --no-daemon connectedDebugAndroidTest

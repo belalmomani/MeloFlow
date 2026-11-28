@@ -19,6 +19,9 @@ sealed class Screen(val route: String) {
     data object Downloads : Screen("downloads")
     data object Settings : Screen("settings")
     data object Player : Screen("player")
+    data object Playlist : Screen("playlist/{playlistId}") {
+        fun routeFor(id: Long) = "playlist/$id"
+    }
 }
 
 data class BottomTab(

@@ -16,6 +16,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.meloflow.app.domain.model.InteractionType
 import com.meloflow.app.domain.model.MediaItem
 import com.meloflow.app.domain.model.PlaybackSource
+import com.meloflow.app.domain.repository.LibraryRepository
 import com.meloflow.app.domain.repository.RecommendationRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -45,7 +46,8 @@ import androidx.media3.common.MediaItem as ExoMediaItem
 @Singleton
 class PlayerManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val recommendations: RecommendationRepository
+    private val recommendations: RecommendationRepository,
+    private val library: LibraryRepository
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tickerJob: Job? = null
@@ -117,7 +119,12 @@ class PlayerManager @Inject constructor(
      * Plays [item] within [queue] (playable items only are queued). Resumes without restarting when [item]
      * is already the current one. Items with no authorized source show an error instead of playing.
      */
-    fun play(item: MediaItem, queue: List<MediaItem> = listOf(item), force: Boolean = false) {
+    fun play(
+        item: MediaItem,
+        queue: List<MediaItem> = listOf(item),
+        force: Boolean = false,
+        startPositionMs: Long = 0L
+    ) {
         val current = _state.value
         if (!force && current.currentItem?.id == item.id && current.error == null) {
             exoPlayer?.play()
@@ -148,7 +155,11 @@ class PlayerManager @Inject constructor(
             hasNext = selection.startIndex < selection.items.lastIndex,
             hasPrevious = selection.startIndex > 0
         )
-        exo.setMediaItems(selection.items.map(::buildExoItem), selection.startIndex, C.TIME_UNSET)
+        exo.setMediaItems(
+            selection.items.map(::buildExoItem),
+            selection.startIndex,
+            if (startPositionMs > 0) startPositionMs else C.TIME_UNSET
+        )
         exo.prepare()
         exo.playWhenReady = true
     }
@@ -281,7 +292,12 @@ class PlayerManager @Inject constructor(
         watchItem = null
         watchedMs = 0L
         if (item != null && ms >= MIN_WATCH_RECORD_MS) {
-            scope.launch { recommendations.record(item, InteractionType.VIEW, ms) }
+            val position = _state.value.positionMs
+            val duration = _state.value.durationMs
+            scope.launch {
+                recommendations.record(item, InteractionType.VIEW, ms)
+                library.recordProgress(item, position, duration)
+            }
         }
     }
 

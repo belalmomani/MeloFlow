@@ -2,7 +2,6 @@ package com.meloflow.app.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meloflow.app.domain.model.InteractionType
 import com.meloflow.app.domain.model.MediaItem
 import com.meloflow.app.domain.repository.MediaSourceRepository
 import com.meloflow.app.domain.repository.RecommendationRepository
@@ -49,13 +48,5 @@ class HomeViewModel @Inject constructor(
                 onFailure = { _state.value = HomeUiState.Error }
             )
         }
-    }
-
-    fun onMoreLikeThis(item: MediaItem) = record(item, InteractionType.MORE_LIKE_THIS)
-
-    fun onNotInterested(item: MediaItem) = record(item, InteractionType.NOT_INTERESTED)
-
-    private fun record(item: MediaItem, type: InteractionType) {
-        viewModelScope.launch { recommendations.record(item, type) }
     }
 }

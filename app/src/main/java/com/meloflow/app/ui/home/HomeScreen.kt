@@ -1,16 +1,13 @@
 package com.meloflow.app.ui.home
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -22,18 +19,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meloflow.app.R
 import com.meloflow.app.domain.model.MediaItem
-import com.meloflow.app.ui.components.MediaCard
+import com.meloflow.app.ui.components.MediaCardWithActions
 
 @Composable
 fun HomeScreen(onItemClick: (MediaItem, List<MediaItem>) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     when (val s = state) {
         HomeUiState.Loading -> CenteredColumn { CircularProgressIndicator() }
@@ -62,18 +59,7 @@ fun HomeScreen(onItemClick: (MediaItem, List<MediaItem>) -> Unit, viewModel: Hom
                     }
                 }
                 items(s.items, key = { it.id }) { media ->
-                    MediaCard(
-                        media,
-                        onClick = { onItemClick(media, s.items) },
-                        onMoreLikeThis = {
-                            viewModel.onMoreLikeThis(media)
-                            Toast.makeText(context, R.string.feedback_more_like_this, Toast.LENGTH_SHORT).show()
-                        },
-                        onNotInterested = {
-                            viewModel.onNotInterested(media)
-                            Toast.makeText(context, R.string.feedback_not_interested, Toast.LENGTH_SHORT).show()
-                        }
-                    )
+                    MediaCardWithActions(media, onPlay = { onItemClick(media, s.items) })
                 }
             }
         }

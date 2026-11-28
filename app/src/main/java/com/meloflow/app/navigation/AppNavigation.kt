@@ -30,14 +30,21 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.meloflow.app.R
-import com.meloflow.app.ui.components.PlaceholderScreen
+import com.meloflow.app.domain.model.MediaItem
+import com.meloflow.app.ui.discover.DiscoverScreen
+import com.meloflow.app.ui.downloads.DownloadsScreen
 import com.meloflow.app.ui.home.HomeScreen
 import com.meloflow.app.ui.library.LibraryScreen
+import com.meloflow.app.ui.library.PlaylistScreen
+import com.meloflow.app.ui.library.PlaylistViewModel
+import com.meloflow.app.ui.search.SearchScreen
 import com.meloflow.app.ui.onboarding.OnboardingScreen
 import com.meloflow.app.ui.player.MiniPlayer
 import com.meloflow.app.ui.player.PlayerScreen
@@ -95,6 +102,13 @@ private fun MeloFlowNavHost(
         if (!granted) notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    /** [resolve] = items are library snapshots that must be re-resolved through the provider first. */
+    fun startPlayback(item: MediaItem, queue: List<MediaItem>, resolve: Boolean, resumeMs: Long = 0L) {
+        requestNotificationPermissionOnce()
+        if (resolve) playerViewModel.playResolving(item, queue, resumeMs) else playerViewModel.play(item, queue, resumeMs)
+        openPlayer()
+    }
+
     Scaffold(
         bottomBar = {
             Column {
@@ -149,18 +163,33 @@ private fun MeloFlowNavHost(
                 )
             }
             composable(Screen.Home.route) {
-                HomeScreen(onItemClick = { item, queue ->
-                    requestNotificationPermissionOnce()
-                    playerViewModel.play(item, queue)
-                    openPlayer()
-                })
+                HomeScreen(onItemClick = { item, queue -> startPlayback(item, queue, resolve = false) })
             }
-            composable(Screen.Discover.route) { PlaceholderScreen(stringResource(R.string.nav_discover)) }
-            composable(Screen.Search.route) { PlaceholderScreen(stringResource(R.string.nav_search)) }
+            composable(Screen.Discover.route) {
+                DiscoverScreen(onPlay = { item, queue -> startPlayback(item, queue, resolve = false) })
+            }
+            composable(Screen.Search.route) {
+                SearchScreen(onPlay = { item, queue -> startPlayback(item, queue, resolve = false) })
+            }
             composable(Screen.Library.route) {
-                LibraryScreen(onOpenDownloads = { navController.navigate(Screen.Downloads.route) })
+                LibraryScreen(
+                    onPlay = { item, queue, resumeMs -> startPlayback(item, queue, resolve = true, resumeMs = resumeMs) },
+                    onOpenPlaylist = { id -> navController.navigate(Screen.Playlist.routeFor(id)) },
+                    onOpenDownloads = { navController.navigate(Screen.Downloads.route) }
+                )
             }
-            composable(Screen.Downloads.route) { PlaceholderScreen(stringResource(R.string.title_downloads)) }
+            composable(
+                route = Screen.Playlist.route,
+                arguments = listOf(navArgument(PlaylistViewModel.ARG_PLAYLIST_ID) { type = NavType.LongType })
+            ) {
+                PlaylistScreen(
+                    onBack = { navController.popBackStack() },
+                    onPlay = { item, queue -> startPlayback(item, queue, resolve = true) }
+                )
+            }
+            composable(Screen.Downloads.route) {
+                DownloadsScreen(onPlay = { item, queue -> startPlayback(item, queue, resolve = false) })
+            }
             composable(Screen.Settings.route) {
                 SettingsScreen(onEditPreferences = { navController.navigate(Screen.Onboarding.route) })
             }

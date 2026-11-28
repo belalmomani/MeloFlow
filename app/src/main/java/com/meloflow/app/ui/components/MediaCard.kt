@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DropdownMenu
@@ -36,17 +38,20 @@ import com.meloflow.app.R
 import com.meloflow.app.domain.model.MediaItem
 
 /**
- * Thumbnail is a placeholder: no image loader yet and no invented image URLs.
- * The overflow menu shows only the actions the caller provides.
- * TODO(Phase 8): like button and "add to playlist" once the library exists.
+ * Presentational card. Thumbnail is a placeholder (no image loader yet, no invented image URLs).
+ * A control is shown only when its callback is provided. Use [MediaCardWithActions] for the wired version.
  */
 @Composable
 fun MediaCard(
     item: MediaItem,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
     onMoreLikeThis: (() -> Unit)? = null,
-    onNotInterested: (() -> Unit)? = null
+    onNotInterested: (() -> Unit)? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -67,12 +72,7 @@ fun MediaCard(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                item.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 item.artist,
                 style = MaterialTheme.typography.bodySmall,
@@ -88,25 +88,35 @@ fun MediaCard(
                 Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
         }
-        if (onMoreLikeThis != null || onNotInterested != null) {
+        if (onToggleFavorite != null) {
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = stringResource(if (isFavorite) R.string.cd_unfavorite else R.string.cd_favorite),
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (onAddToPlaylist != null || onMoreLikeThis != null || onNotInterested != null || onRemoveFromPlaylist != null) {
             var expanded by remember { mutableStateOf(false) }
             Box {
                 IconButton(onClick = { expanded = true }) {
                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.menu_more))
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    onMoreLikeThis?.let { action ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_more_like_this)) },
-                            onClick = { expanded = false; action() }
-                        )
+                    @Composable
+                    fun entry(labelRes: Int, action: (() -> Unit)?) {
+                        if (action != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(labelRes)) },
+                                onClick = { expanded = false; action() }
+                            )
+                        }
                     }
-                    onNotInterested?.let { action ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_not_interested)) },
-                            onClick = { expanded = false; action() }
-                        )
-                    }
+                    entry(R.string.menu_add_to_playlist, onAddToPlaylist)
+                    entry(R.string.menu_remove_from_playlist, onRemoveFromPlaylist)
+                    entry(R.string.menu_more_like_this, onMoreLikeThis)
+                    entry(R.string.menu_not_interested, onNotInterested)
                 }
             }
         }
