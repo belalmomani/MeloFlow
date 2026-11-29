@@ -29,7 +29,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK. (android-actions/setup-android fails here:
+      # it tries to install the removed "tools" package.) We only accept the SDK licenses so Gradle
+      # can download platform 35 / build-tools if they are missing.
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
 
       # Uses Gradle directly: no gradlew/wrapper needed in the repo.
       - uses: gradle/actions/setup-gradle@v4
@@ -121,7 +128,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK. (android-actions/setup-android fails here:
+      # it tries to install the removed "tools" package.) We only accept the SDK licenses so Gradle
+      # can download platform 35 / build-tools if they are missing.
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          SDKMANAGER=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
