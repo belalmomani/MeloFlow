@@ -15,6 +15,8 @@ data class PlaybackUiState(
     val durationMs: Long = 0L,
     val volume: Float = 1f,
     val error: PlaybackError? = null,
+    /** Technical reason shown under the error message (e.g. the HTTP status), to make failures diagnosable. */
+    val errorDetail: String? = null,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false
 ) {

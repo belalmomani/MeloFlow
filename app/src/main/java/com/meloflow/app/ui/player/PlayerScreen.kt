@@ -184,6 +184,9 @@ private fun VideoSurface(
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium
                 )
+                state.errorDetail?.let {
+                    Text(it, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+                }
                 if (error != com.meloflow.app.player.PlaybackError.NO_SOURCE) {
                     Spacer(Modifier.padding(4.dp))
                     Button(onClick = onRetry) { Text(stringResource(R.string.player_retry)) }

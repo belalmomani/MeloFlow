@@ -110,7 +110,12 @@ class PlayerManager @Inject constructor(
         override fun onPlayerError(error: PlaybackException) {
             stopTicker()
             _state.update {
-                it.copy(status = PlaybackStatus.ERROR, error = mapPlaybackErrorCode(error.errorCode), playWhenReady = false)
+                it.copy(
+                    status = PlaybackStatus.ERROR,
+                    error = mapPlaybackErrorCode(error.errorCode),
+                    errorDetail = "${error.errorCodeName}: ${error.cause?.message ?: error.message}".take(160),
+                    playWhenReady = false
+                )
             }
         }
     }

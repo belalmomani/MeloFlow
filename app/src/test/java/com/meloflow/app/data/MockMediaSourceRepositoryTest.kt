@@ -32,8 +32,8 @@ class MockMediaSourceRepositoryTest {
 
     @Test
     fun search_matchesTitleOrArtist_caseInsensitive_andBlankIsEmpty() = runTest {
-        assertEquals(listOf("demo-sintel"), repo.search("SINTEL").getOrThrow().map { it.id })
-        assertTrue(repo.search("blender").getOrThrow().size >= 4)
+        assertEquals(listOf("demo-bipbop"), repo.search("BIPBOP").getOrThrow().map { it.id })
+        assertTrue(repo.search("blender").getOrThrow().size >= 2)
         assertTrue(repo.search("   ").getOrThrow().isEmpty())
         assertTrue(repo.search("zzz-no-match").getOrThrow().isEmpty())
     }
@@ -46,8 +46,8 @@ class MockMediaSourceRepositoryTest {
 
     @Test
     fun getByIds_returnsOnlyKnownIds() = runTest {
-        val items = repo.getByIds(listOf("demo-bbb", "missing", "demo-ed")).getOrThrow()
-        assertEquals(setOf("demo-bbb", "demo-ed"), items.map { it.id }.toSet())
+        val items = repo.getByIds(listOf("demo-bbb", "missing", "demo-bipbop")).getOrThrow()
+        assertEquals(setOf("demo-bbb", "demo-bipbop"), items.map { it.id }.toSet())
     }
 
     @Test
@@ -57,8 +57,25 @@ class MockMediaSourceRepositoryTest {
         assertEquals(1, options.size)
         assertEquals("original", options.single().id)
         assertTrue(options.single().uri.startsWith("https://"))
+        val hls = repo.getById("demo-bbb-hls").getOrThrow()!!
+        assertTrue("HLS streams are not single files", repo.getDownloadOptions(hls).getOrThrow().isEmpty())
         val noSource = repo.getById("demo-ar-1").getOrThrow()!!
         assertTrue(repo.getDownloadOptions(noSource).getOrThrow().isEmpty())
+    }
+
+    @Test
+    fun pastedHttpsLink_becomesPlayableTestItem_neverDownloadable() = runTest {
+        val item = repo.search("https://example.org/audio/song.mp3").getOrThrow().single()
+        val source = item.playbackSource as com.meloflow.app.domain.model.PlaybackSource.Url
+        assertEquals("https://example.org/audio/song.mp3", source.uri)
+        assertEquals("audio/mpeg", source.mimeType)
+        assertFalse(item.isDownloadAllowed)
+        assertTrue(repo.getDownloadOptions(item).getOrThrow().isEmpty())
+    }
+
+    @Test
+    fun plainHttpLink_isNotTreatedAsPlayable() = runTest {
+        assertTrue(repo.search("http://example.org/song.mp3").getOrThrow().isEmpty())
     }
 
     @Test

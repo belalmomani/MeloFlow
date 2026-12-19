@@ -51,7 +51,8 @@ implement the interface and change one binding in `di/AppModule.kt`. Credentials
 
 ### Running with the mock repository
 Nothing to configure. The home list shows a **"demo data" banner**. It contains:
-- 4 Blender Foundation open-film clips (Creative Commons) used only to exercise the player; their URLs come from a public sample bucket and are **not guaranteed to stay online**;
+- 3 public test streams (Big Buck Bunny as MP4 and HLS, Apple's BipBop HLS) used only to exercise the player; they are third-party URLs and **not guaranteed to stay online**;
+- paste any direct `https://` link to a media file (`.mp3`, `.mp4`, `.m3u8`...) into Search to play it as a test item (never downloadable; you are responsible for having the right to play it);
 - 2 Arabic placeholder entries **without** a playback source, to exercise the "unavailable" state.
 
 ## Tests

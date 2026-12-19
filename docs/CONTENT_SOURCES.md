@@ -27,5 +27,5 @@ content only through `MediaSourceRepository` (`domain/repository`), so each prov
 5. Add tests with `MockWebServer` (already a test dependency).
 
 ## The mock repository
-`MockMediaSourceRepository` is clearly flagged `isDemo = true`. Its clips are Creative Commons Blender films from a public
-sample bucket, available for testing only; the URLs may disappear. Genres and languages on those items are arbitrary test tags.
+`MockMediaSourceRepository` is clearly flagged `isDemo = true`. It uses third-party public test streams (Big Buck Bunny, Apple
+BipBop), available for testing only; the URLs may disappear. Pasting a direct https link into Search plays it as a test item. Genres and languages on those items are arbitrary test tags.
