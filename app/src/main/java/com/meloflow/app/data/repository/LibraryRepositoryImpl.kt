@@ -38,7 +38,7 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override fun history(): Flow<List<HistoryEntry>> = dao.observeHistory().map { rows ->
-        rows.map { HistoryEntry(it.media.toMediaItem(), it.watchedAt, it.positionMs, it.durationMs) }
+        rows.map { HistoryEntry(it.media.toMediaItem(), it.watchedAt, it.positionMs, it.historyDurationMs) }
     }
 
     override suspend fun recordProgress(item: MediaItem, positionMs: Long, durationMs: Long) {

@@ -36,7 +36,7 @@ interface LibraryDao {
     suspend fun upsertHistory(entity: WatchHistoryEntity)
 
     @Query(
-        "SELECT m.*, h.watchedAt AS watchedAt, h.positionMs AS positionMs, h.durationMs AS durationMs " +
+        "SELECT m.*, h.watchedAt AS watchedAt, h.positionMs AS positionMs, h.durationMs AS historyDurationMs " +
             "FROM media_items m INNER JOIN watch_history h ON h.mediaId = m.id " +
             "ORDER BY h.watchedAt DESC"
     )
