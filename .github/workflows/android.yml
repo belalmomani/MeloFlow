@@ -76,8 +76,8 @@ jobs:
         run: |
           gh release delete latest-debug --yes --cleanup-tag || true
           gh release create latest-debug app/build/outputs/apk/debug/app-debug.apk \
-            --prerelease --title "MeloFlow debug build" \
-            --notes "Debug APK built from commit ${GITHUB_SHA::7}. For testing only."
+            --prerelease --title "MeloFlow build #${GITHUB_RUN_NUMBER}" \
+            --notes "Version 0.1.${GITHUB_RUN_NUMBER} (commit ${GITHUB_SHA::7}). Install it over the existing app to update. For testing only."
 
       # Tests and lint never block the APK: their failures are reported in the summary instead.
       - name: Unit tests

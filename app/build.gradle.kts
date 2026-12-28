@@ -18,6 +18,9 @@ val secrets = Properties().apply {
 val jamendoClientId: String = (secrets.getProperty("JAMENDO_CLIENT_ID") ?: System.getenv("JAMENDO_CLIENT_ID") ?: "")
     .filter { it.isLetterOrDigit() || it == '_' || it == '-' }
 
+// Build number: GitHub Actions run number (always increasing, so every build can update the previous one); 1 locally.
+val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
 android {
     namespace = "com.meloflow.app"
     compileSdk = 35
@@ -26,12 +29,24 @@ android {
         applicationId = "com.meloflow.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
         testInstrumentationRunner = "com.meloflow.app.HiltTestRunner"
         // Empty by default: the app runs on the demo repository. Never put secret keys here (APKs can be unpacked).
         buildConfigField("String", "JAMENDO_CLIENT_ID", "\"$jamendoClientId\"")
         buildConfigField("String", "PROVIDER_BASE_URL", "\"${secrets.getProperty("PROVIDER_BASE_URL", "")}\"")
+    }
+
+    // One fixed debug key shared by every build, so a new APK can UPDATE the installed app (Android refuses an
+    // update signed with a different key). This keystore is public in the repo: personal/testing use only,
+    // never for a store release.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
