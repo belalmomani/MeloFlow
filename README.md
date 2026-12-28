@@ -43,7 +43,7 @@ Build errors are copied into the run's **Summary** page so they are easy to shar
 Details: [docs/SETUP.md](docs/SETUP.md).
 
 ## Content sources and API setup
-The app never assumes one API can stream or download "all videos". All content goes through
+The app never assumes one API can stream or download "all videos". With a free Jamendo client id (Creative Commons music, official API) it shows a real catalog: see [docs/JAMENDO_SETUP_AR.md](docs/JAMENDO_SETUP_AR.md). Without one it uses demo data. All content goes through
 `MediaSourceRepository`. By default it is bound to `MockMediaSourceRepository`; to use a real provider,
 implement the interface and change one binding in `di/AppModule.kt`. Credentials: copy
 `secrets.properties.example` to `secrets.properties` (git-ignored). Full guide and rules:

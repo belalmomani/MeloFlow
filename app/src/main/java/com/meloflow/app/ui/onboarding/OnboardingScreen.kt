@@ -162,8 +162,10 @@ private fun ArtistsStep(state: OnboardingUiState, vm: OnboardingViewModel) {
             Text(stringResource(R.string.onb_artist_add))
         }
     }
+    state.artistSuggestions.forEach { name ->
+        TextButton(onClick = { vm.addArtistNamed(name) }) { Text(name) }
+    }
     Spacer(Modifier.height(8.dp))
-    // TODO(Phase 3): replace manual entry with catalog search via the MediaSourceRepository artist provider.
     Text(
         stringResource(R.string.onb_artist_note),
         style = MaterialTheme.typography.bodySmall,

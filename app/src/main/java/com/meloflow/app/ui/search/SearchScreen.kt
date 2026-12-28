@@ -90,11 +90,12 @@ private fun ResultsList(results: SearchResultsState.Results, onPlay: (MediaItem,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Text(
-                        stringResource(R.string.search_offline_note),
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Column(Modifier.padding(12.dp)) {
+                        Text(stringResource(R.string.search_offline_note), style = MaterialTheme.typography.bodyMedium)
+                        results.errorDetail?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
             }
         }

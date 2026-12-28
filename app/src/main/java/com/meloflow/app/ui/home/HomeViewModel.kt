@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 sealed interface HomeUiState {
     data object Loading : HomeUiState
     data class Success(val items: List<MediaItem>, val isDemo: Boolean) : HomeUiState
-    data object Error : HomeUiState
+    /** [detail] is the technical reason (e.g. HTTP status or API message) to make failures diagnosable. */
+    data class Error(val detail: String? = null) : HomeUiState
 }
 
 @HiltViewModel
@@ -45,7 +46,7 @@ class HomeViewModel @Inject constructor(
                         _state.value = HomeUiState.Success(ranked, repository.isDemo)
                     }
                 },
-                onFailure = { _state.value = HomeUiState.Error }
+                onFailure = { e -> _state.value = HomeUiState.Error(e.message?.take(160)) }
             )
         }
     }

@@ -21,6 +21,7 @@ import com.meloflow.app.domain.repository.RecommendationRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -309,10 +310,26 @@ class PlayerManager @Inject constructor(
     private fun startTicker() {
         tickerJob?.cancel()
         tickerJob = scope.launch {
+            var ticks = 0
             while (isActive) {
                 publishPosition()
+                if (++ticks % PROGRESS_SAVE_EVERY_TICKS == 0) saveProgress()
                 delay(POSITION_POLL_MS)
             }
+        }
+    }
+
+    /** Best-effort: a failed save must never crash playback. */
+    private suspend fun saveProgress() {
+        val s = _state.value
+        val item = s.currentItem ?: return
+        if (s.positionMs < MIN_PROGRESS_MS) return
+        try {
+            library.recordProgress(item, s.positionMs, s.durationMs)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // ignore
         }
     }
 
@@ -332,6 +349,8 @@ class PlayerManager @Inject constructor(
     private companion object {
         const val POSITION_POLL_MS = 500L
         const val MIN_WATCH_RECORD_MS = 2_000L
+        const val MIN_PROGRESS_MS = 5_000L
+        const val PROGRESS_SAVE_EVERY_TICKS = 30 // 30 x 500 ms = 15 s
     }
 }
 

@@ -26,6 +26,12 @@ content only through `MediaSourceRepository` (`domain/repository`), so each prov
 4. To combine several providers, add an aggregating implementation (see the TODO on the interface) that merges results by `sourceId`.
 5. Add tests with `MockWebServer` (already a test dependency).
 
+## Jamendo (included)
+`JamendoMediaSourceRepository` uses Jamendo's official API v3.0 (Creative Commons music). It is selected automatically when
+`JAMENDO_CLIENT_ID` was provided at build time (`secrets.properties` or a GitHub Actions secret); otherwise the mock is used.
+The free API tier is for non-commercial apps; commercial use needs a license from Jamendo. Downloads are offered only when the API
+returns `audiodownload_allowed`. See `docs/JAMENDO_SETUP_AR.md`.
+
 ## The mock repository
 `MockMediaSourceRepository` is clearly flagged `isDemo = true`. It uses third-party public test streams (Big Buck Bunny, Apple
 BipBop), available for testing only; the URLs may disappear. Pasting a direct https link into Search plays it as a test item. Genres and languages on those items are arbitrary test tags.

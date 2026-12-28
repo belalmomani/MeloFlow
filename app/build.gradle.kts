@@ -14,6 +14,10 @@ val secrets = Properties().apply {
     rootProject.file("secrets.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// Jamendo client id: public app identifier (not a password). From secrets.properties or the JAMENDO_CLIENT_ID env var.
+val jamendoClientId: String = (secrets.getProperty("JAMENDO_CLIENT_ID") ?: System.getenv("JAMENDO_CLIENT_ID") ?: "")
+    .filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+
 android {
     namespace = "com.meloflow.app"
     compileSdk = 35
@@ -26,6 +30,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "com.meloflow.app.HiltTestRunner"
         // Empty by default: the app runs on the demo repository. Never put secret keys here (APKs can be unpacked).
+        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"$jamendoClientId\"")
         buildConfigField("String", "PROVIDER_BASE_URL", "\"${secrets.getProperty("PROVIDER_BASE_URL", "")}\"")
     }
 
@@ -72,6 +77,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.coil.compose)
 
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)

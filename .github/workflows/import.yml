@@ -1,0 +1,67 @@
+name: Import project zip
+
+# Upload a .zip to the repo root from the GitHub web page. It is unpacked, committed, and the Android build starts.
+#   MeloFlow-full-*.zip  -> full project: replaces everything
+#   *fix* / *patch* zips -> only the files inside the zip are added or overwritten
+on:
+  push:
+    paths:
+      - "*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the uploaded zip
+        id: imp
+        shell: bash
+        run: |
+          ZIP=$(ls -1 ./*.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$ZIP" ]; then echo "No zip at the repo root. Nothing to do."; echo "imported=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "Importing $ZIP"
+          rm -rf /tmp/import && mkdir /tmp/import
+          unzip -q "$ZIP" -d /tmp/import
+          SRC=/tmp/import
+          [ -d /tmp/import/MeloFlow ] && SRC=/tmp/import/MeloFlow
+          cp .github/workflows/import.yml /tmp/import.yml
+          # Names containing "fix" or "patch" only add/overwrite files. Anything else is a FULL project
+          # and replaces everything (keeping .git).
+          case "$(basename "$ZIP")" in
+            *fix*|*patch*) MODE=merge ;;
+            *) MODE=replace ;;
+          esac
+          echo "Mode: $MODE"
+          if [ "$MODE" = replace ]; then
+            find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+          cp -a "$SRC"/. .
+          mkdir -p .github/workflows
+          [ -f .github/workflows/import.yml ] || cp /tmp/import.yml .github/workflows/import.yml
+          rm -f ./*.zip
+          echo "imported=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit
+        if: steps.imp.outputs.imported == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Import project from uploaded zip"
+          git push
+
+      # Pushes made with GITHUB_TOKEN do not trigger other workflows, so start the build explicitly.
+      - name: Start the Android build
+        if: steps.imp.outputs.imported == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref "${GITHUB_REF_NAME}"

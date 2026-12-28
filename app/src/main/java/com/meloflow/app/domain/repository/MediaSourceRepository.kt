@@ -3,6 +3,7 @@ package com.meloflow.app.domain.repository
 import com.meloflow.app.domain.model.Artist
 import com.meloflow.app.domain.model.DownloadOption
 import com.meloflow.app.domain.model.MediaItem
+import com.meloflow.app.domain.model.MusicCatalog
 
 /**
  * One content provider. Real providers implement this and respect their own terms.
@@ -27,5 +28,9 @@ interface MediaSourceRepository {
      * Downloads this provider explicitly authorizes for [item]. Empty means downloading is not allowed.
      * The default is "none": providers must opt in, and must only list what they actually serve.
      */
+    /** Items for a genre id from [MusicCatalog]. Default: a text search for the genre name. */
+    suspend fun browseByGenre(genreId: String): Result<List<MediaItem>> =
+        search(MusicCatalog.genres.firstOrNull { it.id == genreId }?.labelEn ?: genreId)
+
     suspend fun getDownloadOptions(item: MediaItem): Result<List<DownloadOption>> = Result.success(emptyList())
 }

@@ -60,6 +60,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.meloflow.app.domain.model.MediaItem
+import com.meloflow.app.domain.model.PlaybackSource
 import com.meloflow.app.R
 import com.meloflow.app.player.PlaybackStatus
 import com.meloflow.app.player.PlaybackUiState
@@ -167,12 +171,23 @@ private fun VideoSurface(
     modifier: Modifier = Modifier
 ) {
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        AndroidView(
-            factory = { context -> PlayerView(context).apply { useController = false } },
-            update = { it.player = player },
-            onRelease = { it.player = null },
-            modifier = Modifier.fillMaxSize()
-        )
+        // Audio-only items have no picture: show the cover art instead of an empty black video surface.
+        val cover = state.currentItem?.takeIf { it.isAudioOnly() }?.thumbnailUrl
+        if (cover != null) {
+            AsyncImage(
+                model = cover,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            AndroidView(
+                factory = { context -> PlayerView(context).apply { useController = false } },
+                update = { it.player = player },
+                onRelease = { it.player = null },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         val error = state.error
         when {
             error != null -> Column(
@@ -283,3 +298,6 @@ private fun FullscreenEffect(enabled: Boolean) {
 }
 
 private const val SEEK_STEP_MS = 10_000L
+
+private fun MediaItem.isAudioOnly(): Boolean =
+    (playbackSource as? PlaybackSource.Url)?.mimeType?.startsWith("audio/") == true

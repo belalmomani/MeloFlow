@@ -20,7 +20,12 @@ sealed interface SearchResultsState {
     data object Idle : SearchResultsState
     data object Loading : SearchResultsState
     /** [fromSavedItemsOnly] is true when the provider was unreachable and only saved items were searched. */
-    data class Results(val items: List<MediaItem>, val fromSavedItemsOnly: Boolean) : SearchResultsState
+    data class Results(
+        val items: List<MediaItem>,
+        val fromSavedItemsOnly: Boolean,
+        /** Why the provider failed (only when [fromSavedItemsOnly]). */
+        val errorDetail: String? = null
+    ) : SearchResultsState
 }
 
 data class SearchUiState(
@@ -79,7 +84,9 @@ class SearchViewModel @Inject constructor(
             history.add(q)
             val results = source.search(q).fold(
                 onSuccess = { SearchResultsState.Results(it, fromSavedItemsOnly = false) },
-                onFailure = { SearchResultsState.Results(library.searchLocal(q), fromSavedItemsOnly = true) }
+                onFailure = { e ->
+                    SearchResultsState.Results(library.searchLocal(q), fromSavedItemsOnly = true, errorDetail = e.message?.take(160))
+                }
             )
             _state.update { it.copy(results = results) }
         }

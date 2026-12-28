@@ -3,7 +3,10 @@ package com.meloflow.app.ui
 import com.meloflow.app.domain.model.MusicLanguage
 import com.meloflow.app.domain.model.UserPreferences
 import com.meloflow.app.domain.repository.PreferencesRepository
+import com.meloflow.app.testing.FakeMediaSourceRepository
 import com.meloflow.app.ui.onboarding.OnboardingViewModel
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +35,7 @@ class OnboardingViewModelTest {
 
     @Test
     fun next_stopsAtLastStep_andBackStopsAtZero() {
-        val vm = OnboardingViewModel(FakePreferencesRepository())
+        val vm = OnboardingViewModel(FakePreferencesRepository(), FakeMediaSourceRepository())
         repeat(10) { vm.next() }
         assertEquals(OnboardingViewModel.LAST_STEP, vm.state.value.step)
         assertTrue(vm.state.value.isLastStep)
@@ -42,7 +45,7 @@ class OnboardingViewModelTest {
 
     @Test
     fun toggleGenre_addsThenRemoves() {
-        val vm = OnboardingViewModel(FakePreferencesRepository())
+        val vm = OnboardingViewModel(FakePreferencesRepository(), FakeMediaSourceRepository())
         vm.toggleGenre("oud")
         assertEquals(setOf("oud"), vm.state.value.genreIds)
         vm.toggleGenre("oud")
@@ -51,7 +54,7 @@ class OnboardingViewModelTest {
 
     @Test
     fun addArtist_trimsIgnoresBlankAndDedupes() {
-        val vm = OnboardingViewModel(FakePreferencesRepository())
+        val vm = OnboardingViewModel(FakePreferencesRepository(), FakeMediaSourceRepository())
         vm.onArtistInputChange("   "); vm.addArtist()
         vm.onArtistInputChange("  Fairuz "); vm.addArtist()
         vm.onArtistInputChange("fairuz"); vm.addArtist()
@@ -64,7 +67,7 @@ class OnboardingViewModelTest {
         val repo = FakePreferencesRepository(
             UserPreferences(true, MusicLanguage.FOREIGN, setOf("jazz"), setOf("X"), setOf("work"))
         )
-        val s = OnboardingViewModel(repo).state.value
+        val s = OnboardingViewModel(repo, FakeMediaSourceRepository()).state.value
         assertEquals(MusicLanguage.FOREIGN, s.musicLanguage)
         assertEquals(setOf("jazz"), s.genreIds)
         assertEquals(listOf("X"), s.artists)
@@ -74,7 +77,7 @@ class OnboardingViewModelTest {
     @Test
     fun finish_savesCompletedPreferencesAndCallsBack() {
         val repo = FakePreferencesRepository()
-        val vm = OnboardingViewModel(repo)
+        val vm = OnboardingViewModel(repo, FakeMediaSourceRepository())
         vm.setLanguage(MusicLanguage.ARABIC)
         vm.toggleGenre("tarab")
         vm.toggleContext("study")
@@ -86,5 +89,22 @@ class OnboardingViewModelTest {
         assertEquals(MusicLanguage.ARABIC, saved.musicLanguage)
         assertEquals(setOf("tarab"), saved.genreIds)
         assertEquals(setOf("study"), saved.listeningContextIds)
+    }
+
+    @Test
+    fun typingAnArtist_showsCatalogSuggestions_andTappingAddsOne() = runTest {
+        val source = FakeMediaSourceRepository(
+            artists = listOf(
+                com.meloflow.app.domain.model.Artist("1", "Fairuz"),
+                com.meloflow.app.domain.model.Artist("2", "Fairuz Jr")
+            )
+        )
+        val vm = OnboardingViewModel(FakePreferencesRepository(), source)
+        vm.onArtistInputChange("fair")
+        advanceUntilIdle()
+        assertEquals(listOf("Fairuz", "Fairuz Jr"), vm.state.value.artistSuggestions)
+        vm.addArtistNamed("Fairuz")
+        assertEquals(listOf("Fairuz"), vm.state.value.artists)
+        assertTrue(vm.state.value.artistSuggestions.isEmpty())
     }
 }

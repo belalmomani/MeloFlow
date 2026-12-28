@@ -34,12 +34,12 @@ class DiscoverViewModelTest {
     }
 
     @Test
-    fun select_showsOnlyItemsOfThatGenre() {
+    fun select_showsWhatTheProviderReturnsForTheGenre() {
         val source = FakeMediaSourceRepository(searchResult = Result.success(listOf(item("a", "jazz"), item("b", "rock"))))
         val vm = DiscoverViewModel(source, FakePreferences())
         vm.select(MusicCatalog.genres.first { it.id == "jazz" })
         val results = vm.state.value.results as DiscoverResults.Items
-        assertEquals(listOf("a"), results.items.map { it.id })
+        assertEquals(listOf("a", "b"), results.items.map { it.id })
         assertEquals("jazz", vm.state.value.selectedId)
     }
 

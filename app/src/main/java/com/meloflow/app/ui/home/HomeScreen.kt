@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,14 +30,27 @@ import com.meloflow.app.domain.model.MediaItem
 import com.meloflow.app.ui.components.MediaCardWithActions
 
 @Composable
-fun HomeScreen(onItemClick: (MediaItem, List<MediaItem>) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onItemClick: (MediaItem, List<MediaItem>) -> Unit,
+    onOpenDownloads: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val s = state) {
         HomeUiState.Loading -> CenteredColumn { CircularProgressIndicator() }
-        HomeUiState.Error -> CenteredColumn {
+        is HomeUiState.Error -> CenteredColumn {
             Text(stringResource(R.string.home_error), style = MaterialTheme.typography.bodyLarge)
+            s.detail?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+            }
             Button(onClick = viewModel::load) { Text(stringResource(R.string.home_retry)) }
+            OutlinedButton(onClick = onOpenDownloads) { Text(stringResource(R.string.title_downloads)) }
         }
         is HomeUiState.Success -> if (s.items.isEmpty()) {
             CenteredColumn { Text(stringResource(R.string.home_empty)) }

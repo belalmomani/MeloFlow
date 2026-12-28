@@ -163,7 +163,10 @@ private fun MeloFlowNavHost(
                 )
             }
             composable(Screen.Home.route) {
-                HomeScreen(onItemClick = { item, queue -> startPlayback(item, queue, resolve = false) })
+                HomeScreen(
+                    onItemClick = { item, queue -> startPlayback(item, queue, resolve = false) },
+                    onOpenDownloads = { navController.navigate(Screen.Downloads.route) }
+                )
             }
             composable(Screen.Discover.route) {
                 DiscoverScreen(onPlay = { item, queue -> startPlayback(item, queue, resolve = false) })

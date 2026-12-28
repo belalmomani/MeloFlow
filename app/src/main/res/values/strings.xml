@@ -22,7 +22,7 @@
     <string name="lang_both">Both</string>
     <string name="onb_artist_hint">Artist name</string>
     <string name="onb_artist_add">Add</string>
-    <string name="onb_artist_note">Searching an artist catalog will be available once a content source is connected. For now, type names manually.</string>
+    <string name="onb_artist_note">Type a name; matching artists from the catalog appear below.</string>
     <string name="onb_summary_none">Not set</string>
     <string name="onb_summary_language">Music language</string>
     <string name="onb_summary_genres">Genres</string>

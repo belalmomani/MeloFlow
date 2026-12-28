@@ -58,8 +58,8 @@ class DiscoverViewModel @Inject constructor(
         loadJob?.cancel()
         _state.update { it.copy(selectedId = genre.id, results = DiscoverResults.Loading) }
         loadJob = viewModelScope.launch {
-            val results = source.search(genre.labelEn).fold(
-                onSuccess = { items -> DiscoverResults.Items(items.filter { genre.id in it.genreIds }) },
+            val results = source.browseByGenre(genre.id).fold(
+                onSuccess = { items -> DiscoverResults.Items(items) },
                 onFailure = { DiscoverResults.Error }
             )
             _state.update { if (it.selectedId == genre.id) it.copy(results = results) else it }

@@ -16,6 +16,7 @@ import com.meloflow.app.data.repository.DownloadRepositoryImpl
 import com.meloflow.app.data.repository.InteractionRepositoryImpl
 import com.meloflow.app.data.repository.LibraryRepositoryImpl
 import com.meloflow.app.data.repository.SearchHistoryRepositoryImpl
+import com.meloflow.app.data.repository.JamendoMediaSourceRepository
 import com.meloflow.app.data.repository.MockMediaSourceRepository
 import com.meloflow.app.data.repository.PreferencesRepositoryImpl
 import com.meloflow.app.data.repository.RecommendationRepositoryImpl
@@ -48,10 +49,6 @@ abstract class AppModule {
     @Binds @Singleton
     abstract fun bindPreferencesRepository(impl: PreferencesRepositoryImpl): PreferencesRepository
 
-    /** Swap this binding to a real provider to leave demo mode. */
-    @Binds @Singleton
-    abstract fun bindMediaSourceRepository(impl: MockMediaSourceRepository): MediaSourceRepository
-
     @Binds @Singleton
     abstract fun bindInteractionRepository(impl: InteractionRepositoryImpl): InteractionRepository
 
@@ -81,6 +78,13 @@ abstract class AppModule {
     abstract fun bindClock(impl: DefaultClock): Clock
 
     companion object {
+        /** Real catalog when a Jamendo client id was built in; otherwise the clearly flagged demo data. */
+        @Provides @Singleton
+        fun provideMediaSource(
+            mock: MockMediaSourceRepository,
+            jamendo: JamendoMediaSourceRepository
+        ): MediaSourceRepository = if (jamendo.isConfigured) jamendo else mock
+
         @Provides @Singleton
         fun providePreferencesDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
             PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("user_preferences") }

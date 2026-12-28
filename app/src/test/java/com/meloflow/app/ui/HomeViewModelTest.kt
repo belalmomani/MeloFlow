@@ -59,7 +59,8 @@ class HomeViewModelTest {
     fun failure_showsError_thenRetryRecovers() {
         val source = FakeMediaSource(Result.failure(RuntimeException("offline")))
         val vm = HomeViewModel(source, FakeRecommendations())
-        assertEquals(HomeUiState.Error, vm.state.value)
+        assertTrue(vm.state.value is HomeUiState.Error)
+        assertEquals("offline", (vm.state.value as HomeUiState.Error).detail)
         source.result = Result.success(listOf(item("1")))
         vm.load()
         assertTrue(vm.state.value is HomeUiState.Success)

@@ -38,6 +38,6 @@ data class Download(
     /** For offline playback: the snapshot pointed at the local file. Null until completed. */
     fun toPlayableItem(): MediaItem? =
         if (state == DownloadState.COMPLETED) {
-            item.copy(playbackSource = PlaybackSource.Url("file://$filePath", "video/mp4"))
+            item.copy(playbackSource = PlaybackSource.Url("file://$filePath", null))
         } else null
 }

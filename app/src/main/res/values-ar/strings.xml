@@ -22,7 +22,7 @@
     <string name="lang_both">كلاهما</string>
     <string name="onb_artist_hint">اسم الفنان</string>
     <string name="onb_artist_add">إضافة</string>
-    <string name="onb_artist_note">سيتوفر البحث في كتالوج الفنانين عند ربط مصدر محتوى. حاليًا اكتب الأسماء يدويًا.</string>
+    <string name="onb_artist_note">اكتب الاسم وستظهر الأسماء المطابقة من الكتالوج أدناه.</string>
     <string name="onb_summary_none">غير محدد</string>
     <string name="onb_summary_language">لغة الموسيقى</string>
     <string name="onb_summary_genres">الأنواع</string>
